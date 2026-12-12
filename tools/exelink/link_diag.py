@@ -494,6 +494,8 @@ def stage_retail_data(objects, objdir, out, placement):
     """Staged copies that restore retail data contributions after the code order is fixed."""
     import native_astar_data
     import native_ccini_data
+    import native_empty_strings
+    from hybrid import Retail
     import native_filename_pools
     import native_guids
     import native_inheritance
