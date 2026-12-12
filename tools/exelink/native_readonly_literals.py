@@ -5,6 +5,7 @@ import struct
 
 from coff import CoffObject
 from coffgen import CLASS_EXTERNAL, CLASS_STATIC, COMDAT_ANY, REL_DIR32, SCN_LNK_COMDAT, section_alignment
+from native_comdats import reorder
 from place_reconstructed import Object
 
 
