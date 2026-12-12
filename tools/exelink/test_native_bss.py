@@ -84,6 +84,40 @@ class NativeBSSTests(unittest.TestCase):
         self.assertEqual(definitions[first.name], (first.index, first.section, 4))
         self.assertEqual(definitions[second.name], (second.index, second.section, 0))
 
+    def test_rules_windows_use_retail_order_and_preserve_surrounding_slots(self):
+        slots = [("_prefix", 0, 144), ("_middle", 264, 176)]
+        for start, members in RULES_WINDOWS:
+            for name, width in members:
+                slots.append((name, start, width))
+                start += width
+
+        writer = ObjectWriter()
+        writer.sections.append((".bss", 0xC0400080, bytes(560),
+                                [name for name, _, _ in slots], False))
+        raw = bytearray(writer.build())
+        table, = struct.unpack_from("<I", raw, 8)
+        struct.pack_into("<I", raw, 40, 0)
+        offsets = {name: offset for name, offset, _ in slots}
+        for index, name, *_ in read_symbols(raw):
+            if name in offsets:
+                struct.pack_into("<IHH", raw, table + 18 * index + 8, offsets[name], 1, 0)
+        original = bytes(raw)
+        bindings = {name: (0x900000 + offset, width) for name, offset, width in slots}
+        # Move an eight-byte value ahead of AIINI, and put the slope before RA2MDINI.
+        bindings["_LEPTONS_PER_PIXEL"] = (0x901000, 8)
+        bindings["_CELL_SLOPE_ANGLE"] = (0x9001B0, 8)
+        bindings["?RA2MDINI@@3VCCINIClass@@A"] = (0x9001B8, 88)
+        updated = order_rules_windows(original, bindings)
+        result = CoffObject(updated)
+        positions = {sym.name: sym.value for sym in result.symbols}
+        self.assertEqual(result.sections, CoffObject(original).sections)
+        self.assertEqual([positions[n] for n in ("_prefix", "_middle", "_LEPTONS_PER_PIXEL",
+                                                 "_CELL_SLOPE_ANGLE", "?RA2MDINI@@3VCCINIClass@@A")],
+                         [0, 264, 256, 440, 448])
+        self.assertEqual(order_rules_windows(updated, bindings), updated)
+        self.assertEqual(order_rules_windows(original, {**bindings, "_COORD_NONE": (0x900098, 12)}),
+                         original)
+
     def test_leaves_an_uninitialised_comdat_unchanged(self):
         original = fixture(extra_comdat=True)
         bindings = {**BINDINGS, "_first": (0x90000C, 4)}
