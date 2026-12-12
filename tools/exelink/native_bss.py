@@ -10,6 +10,7 @@ from coffgen import (CLASS_STATIC, COMDAT_ANY, I386, SCN_LNK_COMDAT, SCN_LNK_NRE
                      read_symbols, section_alignment)
 from data_layout import normal_name
 from hybrid import Retail
+import native_wol_bss
 import paths
 
 UNINITIALIZED_DATA = 0x80
