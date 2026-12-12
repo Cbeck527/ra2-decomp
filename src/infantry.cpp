@@ -41,7 +41,6 @@
 #include "piggyback.h"
 #include "isotype.h"
 #include "language\language.h"
-#include "lepton.h"
 #include "lightcon.h"
 #include "mixfile.h"
 #include "mono.h"
