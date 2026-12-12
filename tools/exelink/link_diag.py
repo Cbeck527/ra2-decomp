@@ -518,7 +518,9 @@ def stage_retail_data(objects, objdir, out, placement):
     objects = native_network_ports.stage(objects, out)
     objects = native_filename_pools.stage(objects, out)
     rows = project_rows()
+    read_retail = Retail(paths.RETAIL).fill if paths.RETAIL.is_file() else None
     objects = native_wol_data.stage(objects, out, placement, rows)
+    objects = native_empty_strings.stage(objects, out, placement, read_retail)
     return winasm_order.stage(objects, objdir, out, rows)
 
 

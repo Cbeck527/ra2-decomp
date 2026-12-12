@@ -8,8 +8,10 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from coffgen import CLASS_STATIC, ObjectWriter, REL_DIR32, REL_REL32, read_symbols
-from native_readonly_literals import move_readonly_after, place_cell_shroud, share_cell_fog, verified_operand
+from coffgen import (ALIGN, CLASS_STATIC, ObjectWriter, REL_DIR32, REL_REL32, SCN_CNT_INITIALIZED_DATA,
+                     SCN_MEM_READ, read_symbols)
+from native_readonly_literals import (move_readonly_after, place_cell_shroud, place_smoke_decay,
+                                      share_cell_fog, verified_operand)
 from place_reconstructed import Object
 
 

@@ -1,4 +1,6 @@
 object,retail_begin,retail_end,compiled_size
+_astar.obj,0x0087E8B0,0x0087F5AC,3328
+_convert.obj,0x0087F698,0x0087F6D4,64
 _voxel.obj,0x00887408,0x00887480,124
 alphashp.obj,0x0088A0A0,0x0089A135,65689
 combat.obj,0x0089E7F8,0x0089E874,128

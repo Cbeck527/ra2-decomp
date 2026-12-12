@@ -26,7 +26,6 @@ RUNS = {
     "cargo.obj": (24, 88, 0x0089E1C8, 0x0089E1B8),
     "carry.obj": (24, 88, 0x0089E248, 0x0089E238),
     "ccini.obj": (24, 88, 0x0089E2D8, 0x0089E2C8),
-    "cctooltip.obj": (0, 32, 0x0089E360, 0x0089E358),
     "conquer.obj": (32, 152, 0x0089E930, 0x0089E990),
     "const.obj": (56, 624, 0x0089E9F0, 0x0089EC20),
     "cpoint.obj": (24, 120, 0x0089F7A8, 0x0089F790),
@@ -59,7 +58,6 @@ RUNS = {
     "modemgst.obj": (24, 120, 0x00ABF058, 0x00ABF040),
     "modemhst.obj": (72, 120, 0x00ABF100, 0x00ABF0F0),
     "mouse.obj": (24, 120, 0x00ABF248, 0x00ABF294),
-    "mpcoop.obj": (0, 88, 0x00ABF450, 0x00ABF418),
     "mpfreeforall.obj": (24, 120, 0x00ABF4E8, 0x00ABF4D0),
     "mpobserver.obj": (24, 120, 0x00ABF920, 0x00ABF908),
     "mpsiege.obj": (24, 120, 0x00ABFA48, 0x00ABFA30),
@@ -144,13 +142,10 @@ ADDITIONAL_RUNS = {
     "mpsiegeteam.obj": (0, 88, 0x00ABFAD0, 0x00ABFAC8),
     "mpunholyalliance.obj": (0, 88, 0x00ABFB58, 0x00ABFB50),
     "options.obj": (0, 72, 0x00AC14E0, 0x00AC14D8),
-    "ownrdraw.obj": (1352, 12168, 0x00AC4608, 0x00AC48DC),
-    "particle.obj": (96, 136, 0x00AC49F8, 0x00AC4A0C),
     "radar.obj": (184, 368, 0x00B04A00, 0x00B048F0),
     "reinf.obj": (8, 128, 0x00B04C48, 0x00B04C98),
     "rocket.obj": (8, 128, 0x00B04E28, 0x00B04E78),
     "scenario.obj": (56, 144, 0x00B05478, 0x00B05470),
-    "txtlabel2.obj": (496, 664, 0x00B0FD58, 0x00B0FA78),
     "waypoint.obj": (0, 80, 0x00B72638, 0x00B72608),
     "webbrowser.obj": (0, 32, 0x00B72CE0, 0x00B72CD8),
 }
@@ -254,189 +249,6 @@ def pair_slots(offsets, widths, pairs, length):
     return result
 
 
-# Boundaries after the preceding groups have been restored.
-FINAL_RUNS = {
-    "scenario.obj": (0, 72, 0x00B054A0, 0x00B05460),
-    "txtlabel2.obj": (672, 760, 0x00B0FC10, 0x00B0F9DC),
-}
-
-
-# The two leading slots are restored by order_neighbors.
-GEOMETRY_RUNS = {
-    "progress.obj": (0, 264, 0x00AC4F30, 0x00AC5008),
-    "wolpersonainformation.obj": (0, 136, 0x00B73598, 0x00B735E8),
-}
-
-
-# The expanded TxtLabel2 block keeps both button shapes, the intervening
-# slope constant and two early globals in their existing linked slots.
-TXT_RETAINED = {
-    0x00B0F9E4: (780, 4),
-    0x00B0F9EC: (788, 4),
-    0x00B0FA54: (892, 4),
-    0x00B0FA58: (896, 8),
-    0x00B0FA60: (904, 4),
-    0x00B0FB58: (920, 4),  # trailing LEVEL_LEPTON_H
-}
-
-
-def compact_txtlabel_slots(offsets, widths):
-    """Order the shorter TxtLabel2 block without the three external definitions."""
-    base = 0x00B0F9D8
-    anchors = {344: 624, 384: 912, 456: 592, 616: 752}
-    if (len(offsets) != 249 or offsets.keys() != widths.keys()
-            or any(base + i in offsets for i in (20, 244, 640))
-            or any(offsets.get(base + i) != slot or widths[base + i] != 4
-                   for i, slot in anchors.items())):
-        return offsets
-
-    # The converter and rectangle at +456 and +616 agree on the central
-    # run's displacement. Wrap the palette run to the front. RAD_90
-    # starts an aligned group after the missing button at +20.
-    runs = ((0, 12, 904), (12, 20, 880), (24, 40, 888),
-            (40, 744, 176), (744, 920, 0))
-    result = {}
-    for address, width in widths.items():
-        position = address - base
-        for start, end, slot in runs:
-            if start <= position < position + width <= end:
-                result[address] = slot + position - start
-                break
-        else:
-            return offsets
-
-    # Retain the shape's section-relative address by exchanging its
-    # complete pointer slot with the corresponding converter.
-    shape, converter = base + 344, base + 488
-    if widths.get(converter) != 4:
-        return offsets
-    result[shape], result[converter] = result[converter], result[shape]
-    for layout in (offsets, result):
-        cursor = 0
-        for address in sorted(layout, key=layout.get):
-            if not 0 <= layout[address] - cursor < 8:
-                return offsets
-            cursor = layout[address] + widths[address]
-        if cursor != 916:
-            return offsets
-    return result
-
-
-def txtlabel_slots(offsets, widths):
-    """Keep the opening shape and geometry run together with the retained slots."""
-    base = 0x00B0F9D8
-    if (len(offsets) != 252 or min(offsets) != base or offsets.keys() != widths.keys()
-            or any((offsets.get(a), widths.get(a)) != slot for a, slot in TXT_RETAINED.items())):
-        return offsets
-
-    # All five retained fields have the same displacement from their CD
-    # positions. Exchange the corresponding complete runs, including the
-    # palette and converter entries, up to the trailing LEVEL_LEPTON_H.
-    tail = offsets[base + 12] - 12
-    length = offsets[base + 384] - tail
-    result = offsets.copy()
-    for address, width in widths.items():
-        position = address - base
-        if width <= 0 or position + width > 920:
-            return offsets
-        if address == base + 384:
-            continue
-        if position < length:
-            if position + width > length:
-                return offsets
-            position += tail
-        elif position >= tail:
-            position -= tail
-        elif position + width > tail:
-            return offsets
-        result[address] = position
-    for layout in (offsets, result):
-        cursor = 0
-        for address in sorted(layout, key=layout.get):
-            if not 0 <= layout[address] - cursor < 8:
-                return offsets
-            cursor = layout[address] + widths[address]
-        if cursor != 924:
-            return offsets
-    return result
-
-
-def wol_run_matches(offsets, widths, run):
-    """Check every slot in a WOL interval, including any unexpected labels."""
-    start = offsets.get(run[0][0])
-    if start is None:
-        return False
-    cursor = start
-    for address, size in run:
-        if offsets.get(address) != cursor or widths.get(address) != size:
-            return False
-        cursor += size
-    return sum(start <= pos < cursor for pos in offsets.values()) == len(run)
-
-
-def wol_clan_slots(offsets, widths):
-    """Place Clan2_Players after the channel queue and user locales."""
-    # The 132-byte buffer precedes the poll time in the compiled group order.
-    # In the CD the timer, ATL module, sound list, queue and locale dictionary
-    # share the spacing from CELL_SLOPE_ANGLE through the locale lookup queue.
-    # Moving the poll run back 128 bytes restores those relative offsets.
-    # Exchange the trailing word with the buffer to retain every slot's
-    # existing alignment and keep both ends of the interval fixed.
-    run = (
-        (0x00B76460, 8), (0x00B76468, 4), (0x00B76568, 132), (0x00B7646C, 4),
-        (0x00B76604, 4), (0x00B76478, 12), (0x00B766B8, 4), (0x00B76488, 136),
-        (0x00B76510, 12), (0x00B778D0, 4), (0x00B76520, 12), (0x00B768F8, 4),
-        (0x00B76530, 56), (0x00B765EC, 4), (0x00B768FC, 4), (0x00B765F0, 4),
-        (0x00B76904, 4), (0x00B765F8, 12),
-    )
-    if not wol_run_matches(offsets, widths, run) or offsets[run[0][0]] % 8:
-        return offsets
-    result = offsets.copy()
-    result[0x00B768FC] = offsets[0x00B76568]
-    result[0x00B76568] = offsets[0x00B765F0] - 132
-    for address, _ in run[3:14]:
-        result[address] -= 128
-    return result
-
-
-def wol_opponent_slots(offsets, widths):
-    """Reunite the two words surrounding g_MatchOpponent before g_PingQueue."""
-    run = (
-        (0x00B76AC0, 4), (0x00B76954, 4), (0x00B76AC8, 4), (0x00B76960, 16),
-        (0x00B76970, 12), (0x00B77A8C, 4), (0x00B76980, 16), (0x00B76990, 56),
-        (0x00B769C8, 248), (0x00B76AC4, 4), (0x00B76AEC, 4), (0x00B76AD0, 16),
-    )
-    if not wol_run_matches(offsets, widths, run) or offsets[0x00B76AC4] % 8:
-        return offsets
-    # Retain the spacing from COORD_NONE through the WDT server. Moving
-    # this entire run back one aligned slot leaves room for the guard and
-    # the first word. The disconnects column frees the slot for the second.
-    result = offsets.copy()
-    for address, _ in run[3:9]:
-        result[address] -= 8
-    opponent = offsets[0x00B76AC4]
-    result[0x00B76954] = opponent - 8
-    result[0x00B76AC0] = opponent - 4
-    result[0x00B76AC8] = opponent + 4
-    result[0x00B76AEC] = offsets[0x00B76AC0]
-    # Restore the neighbours of the WDT timer, channel text and filter mode.
-    pairs = (
-        (0x00B76474, 0x00B76478, 0x00B76604),
-        (0x00B76E34, 0x00B76E28, 0x00B7778C),
-        (0x00B77E44, 0x00B77E48, 0x00B77DF4),
-    )
-    return pair_slots(result, widths, pairs, 18604)
-
-
-def wol_channel_slots(offsets, widths):
-    """Restore the word immediately preceding IsChannelCreator and LanguageCode."""
-    if (offsets.get(0x00B77E48) != 17632 or offsets.get(0x00B77E08) != 18592
-            or offsets.get(0x00B77E4C) != 18596 or offsets.get(0x00B77E50) != 18600
-            or widths.get(0x00B77E50) != 4):
-        return offsets
-    return pair_slots(offsets, widths, ((0x00B77E48, 0x00B77E4C, 0x00B77E08),), 18604)
-
-
 def order_groups(raw, entries, run):
     """Move whole alignment groups, including their existing internal padding."""
     start, end, first, *last = run
@@ -448,9 +260,6 @@ def order_groups(raw, entries, run):
     if len(sections) != 1:
         return raw
     section, = sections
-    compact = run == RUNS["txtlabel2.obj"] and len(section.data) == 916
-    if compact:
-        start, end, first, *last = (0, 912, 0x00B0FAE0, 0x00B0FAC4)
     fixed = {}
     wol = run == RUNS["wonline.obj"]
     if wol:
@@ -513,46 +322,20 @@ def order_groups(raw, entries, run):
 
     if fixed:
         groups = fit_groups(groups, fixed, start, end)
-    elif not compact:
+    else:
         groups.sort(key=lambda items: min(va for va, _, _ in items))
-    if run in GEOMETRY_RUNS.values():
-        # Both blocks already start with the adjacent CELL_LEPTON_DIAG and
-        # RAD_60 slots. Continue in CD order from this pair and put the
-        # earlier RAD_90 and rectangle groups at the end of the block.
-        prefix = [(s.name, s.value, bindings.get(s.name)) for s in slots if s.value < 16]
-        if (alignment != 8 or end != len(section.data)
-                or prefix != [("_CELL_LEPTON_DIAG", 0, (first, 8)), ("_RAD_60", 8, (first + 8, 8))]
-                or groups[0][0][1].name != "_RAD_90" or groups[0][0][0] != first - 32):
-            return raw
-        split = next(i for i, group in enumerate(groups) if group[0][0] == first)
-        groups = groups[split:] + groups[:split]
     result = bytearray(raw)
     cursor = start
     for group in groups:
         for _, symbol, size in group:
             struct.pack_into("<I", result, table + 18 * symbol.index + 8, cursor)
             cursor += size
-    # In Walk and WDT the CD places CELL_LEPTON_DIAG directly before
-    # RAD_60. Their eight-byte slots are outside the central geometry run.
-    if (len(section.data) == 128 and alignment == 8 and (start, end) == (24, 88)
-            and any(run == spec for name, spec in RUNS.items()
-                    if name == "walk.obj" or name.startswith("wdt"))):
-        outer = [s for s in slots if s.value < 16 or 88 <= s.value < 96]
-        if ([(s.value, s.name) for s in outer] == [(0, "_RAD_45"), (8, "_RAD_60"),
-                                                   (88, "_CELL_LEPTON_DIAG")]
-                and {16, 96} <= boundaries
-                and all(s.storage in (CLASS_STATIC, STORAGE_EXTERNAL) and not s.type for s in outer)
-                and [bindings.get(s.name) for s in outer] == [(first + 8, 8), (first - 32, 8),
-                                                              (first - 40, 8)]):
-            struct.pack_into("<I", result, table + 18 * outer[0].index + 8, 88)
-            struct.pack_into("<I", result, table + 18 * outer[2].index + 8, 0)
     pairs = ()
     if groups and wol and len(section.data) == 18604:
         pairs = WOL_PAIRS
     elif groups and run == RUNS["txtlabel2.obj"] and len(section.data) == 924:
         pairs = TXTLABEL_PAIRS
-    expanded = groups and run == FINAL_RUNS["txtlabel2.obj"] and len(section.data) == 924
-    if pairs or expanded or compact:
+    if pairs:
         fields = {}
         widths = {}
         for symbol in slots:
@@ -562,47 +345,9 @@ def order_groups(raw, entries, run):
             fields[address] = table + 18 * symbol.index + 8
             widths[address] = width
         offsets = {a: struct.unpack_from("<I", result, pos)[0] for a, pos in fields.items()}
-        if compact:
-            offsets = compact_txtlabel_slots(offsets, widths)
-        elif expanded:
-            offsets = txtlabel_slots(offsets, widths)
-        else:
-            offsets = pair_slots(offsets, widths, pairs, len(section.data))
-            if wol:
-                offsets = wol_channel_slots(offsets, widths)
-                offsets = wol_clan_slots(offsets, widths)
-                offsets = wol_opponent_slots(offsets, widths)
-        for address, value in offsets.items():
+        for address, value in pair_slots(offsets, widths, pairs, len(section.data)).items():
             struct.pack_into("<I", result, fields[address], value)
     return bytes(result)
-
-
-# In the WOL layout with the two-byte flag at 1160, the timer
-# starts at 1552 or 1848. Neither set of intervals moves the timer,
-# its guard or the unbound OLE initializer.
-WOL_EARLY_TIMER_RUNS = (
-    (1160, 1464, 0x00B77E26, 0x00B76530),
-    (10000, 10840, 0x00B73E3C, 0x00B76470),
-    (11128, 12000, 0x00B77DBC, 0x00B77CE8),
-    (12072, 13608, 0x00B77E70, 0x00B73B34),
-)
-WOL_LATE_TIMER_RUNS = (
-    (1168, 1768, 0x00B73AE8, 0x00B77A8C),
-    (1936, 10280, 0x00B73BD8, 0x00B73E44),
-    (10352, 11424, 0x00B766BC, 0x00B76904),
-    (12072, 13608, 0x00B77E70, 0x00B73B34),
-)
-
-
-def order_wol_flag_runs(raw, entries, runs):
-    """Require all four intervals of the alternate WOL layout."""
-    ordered = raw
-    for run in runs:
-        updated = order_groups(ordered, entries, run)
-        if updated == ordered:
-            return raw
-        ordered = updated
-    return ordered
 
 
 def stage(objects, out, by_owner):
@@ -615,15 +360,8 @@ def stage(objects, out, by_owner):
         if run and counts[path.name] == 1 and not path.is_relative_to(directory):
             raw = path.read_bytes()
             ordered = order_groups(raw, by_owner[path.name], run)
-            if ordered == raw and path.name == "wonline.obj":
-                for runs in (WOL_EARLY_TIMER_RUNS, WOL_LATE_TIMER_RUNS):
-                    ordered = order_wol_flag_runs(raw, by_owner[path.name], runs)
-                    if ordered != raw:
-                        break
             if ordered != raw and path.name in ADDITIONAL_RUNS:
                 ordered = order_groups(ordered, by_owner[path.name], ADDITIONAL_RUNS[path.name])
-            if ordered != raw and path.name in FINAL_RUNS:
-                ordered = order_groups(ordered, by_owner[path.name], FINAL_RUNS[path.name])
             if ordered != raw:
                 path = out / "retail-bss-groups" / path.name
                 path.parent.mkdir(parents=True, exist_ok=True)

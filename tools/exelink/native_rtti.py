@@ -19,10 +19,8 @@ READONLY_RUNS = {
     "astar.obj": (0x007FBC30, 0x007FBD5C, 0x007FBD60, 8),
     "base.obj": (0x007FBD60, 0x007FBED4, 0x007FBED8, 8),
     "brain.obj": (0x007FC108, 0x007FC244, 0x007FC248, 8),
-    "building.obj": (0x007FC248, 0x007FC374, 0x007FC374, 4),
     "convert.obj": (0x007FD320, 0x007FF50C, 0x007FF510, 8),
     "cpoint.obj": (0x007FF6A8, 0x007FF90C, 0x007FF910, 8),
-    "display.obj": (0x007FFCCC, 0x007FFDCC, 0x007FFDD0, 8),
     "fog.obj": (0x008006D0, 0x00800814, 0x00800818, 8),
     "infatype.obj": (0x008033D0, 0x00803574, 0x00803578, 8),
     "init.obj": (0x00803858, 0x00804764, 0x00804768, 8),
@@ -38,8 +36,6 @@ READONLY_RUNS = {
     "wdtsel.obj": (0x0080E1A8, 0x0080E2CC, 0x0080E2D0, 8),
     "wsproto.obj": (0x0080EA78, 0x0080EB3C, 0x0080EB40, 8),
 }
-
-STRING_BOUNDARIES = {"init.obj": 0x008270B0, "multiplayer.obj": 0x00830BCC}
 
 RUNS = {
     "astar.obj": (0x00818868, 0x008188AD),
@@ -90,6 +86,7 @@ STRING_BOUNDARIES = {
     "init.obj": 0x008270B0,
     "map.obj": 0x0082ACA8,
     "mpcoop.obj": 0x0082DFDC,
+    "multiplayer.obj": 0x00830BCC,
     "slavemanager.obj": 0x0083FDB8,
     "wdtcampaign.obj": 0x0084819C,
     "wdtconflict.obj": 0x00848608,
@@ -110,12 +107,8 @@ COMPILED_ENDS = {
 
 
 def coopcamp_prefix(objects, read_retail):
-    """Require the ordinary Cell, Conquer and Const data preceding the vector pairs.
-
-    Ending the RTTI run with the nested vector moves the following strings
-    four bytes earlier. This relies on the facing tables in Cell and the
-    layer names and crate tables in Const rather than Conquer and Cell.
-    """
+    """Require the Cell, Conquer and Const data sizes that precede the vector pairs,
+    with the facing tables in Cell and the layer names and crate tables in Const."""
     expected = {
         "cell.obj": (0x0081C900, 1136, 0),
         "conquer.obj": (0x0081D4E0, 8, 0),

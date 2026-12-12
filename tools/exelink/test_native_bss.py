@@ -11,8 +11,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from coff import CoffObject
 from coffgen import ObjectWriter, REL_DIR32, read_symbols
-from native_bss import (PLAYER_NEXT, PLAYER_STORAGE, PLAYER_WINDOW, block_entries, order_data_only,
-                        order_surface_storage, reorder, reorder_player_storage, stage)
+from native_bss import (PLAYER_NEXT, PLAYER_STORAGE, PLAYER_WINDOW, RULES_WINDOWS, block_entries,
+                        order_data_only, order_rules_windows, order_surface_storage, reorder,
+                        reorder_player_storage, stage)
 
 BINDINGS = {"_first": (0x900004, 4), "_second": (0x900000, 4)}
 
